@@ -1,0 +1,610 @@
+{
+  "info": {
+    "_postman_id": "8d39f412-f726-4d7a-b9c2-598d022b7a9e",
+    "name": "Employee Leave Management System - Softnix Round 2 Backend",
+    "description": "Complete Postman collection covering all 13 required test scenarios for the Softnix Round 2 Employee Leave Management System assessment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "employeeId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "casualRequestId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "sickRequestId",
+      "value": "2",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Employee",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Employee initialized with 12 casual and 10 sick balances\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.casualBalance).to.eql(12);",
+              "    pm.expect(jsonData.sickBalance).to.eql(10);",
+              "    pm.expect(jsonData.name).to.eql(\"Sakthisri\");",
+              "    pm.collectionVariables.set(\"employeeId\", jsonData.employeeId);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sakthisri\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/employees",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ]
+        },
+        "description": "Creates a new employee and automatically initializes casualBalance=12 and sickBalance=10."
+      }
+    },
+    {
+      "name": "2. Get Employee Details",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Verify Employee details\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.employeeId).to.eql(Number(pm.collectionVariables.get(\"employeeId\")));",
+              "    pm.expect(jsonData.name).to.eql(\"Sakthisri\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees",
+            "{{employeeId}}"
+          ]
+        },
+        "description": "Returns full employee details including name and balances."
+      }
+    },
+    {
+      "name": "3. Get Leave Balance (Innovation 2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Verify balance structure\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property(\"employeeId\");",
+              "    pm.expect(jsonData).to.have.property(\"casualBalance\");",
+              "    pm.expect(jsonData).to.have.property(\"sickBalance\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees/{{employeeId}}/balance",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees",
+            "{{employeeId}}",
+            "balance"
+          ]
+        },
+        "description": "Returns current leave balances for the employee."
+      }
+    },
+    {
+      "name": "4. Apply Casual Leave (3 Days)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Verify server calculates requestedDays=3 and status=PENDING\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.requestedDays).to.eql(3);",
+              "    pm.expect(jsonData.status).to.eql(\"PENDING\");",
+              "    pm.expect(jsonData.type).to.eql(\"CASUAL\");",
+              "    pm.collectionVariables.set(\"casualRequestId\", jsonData.requestId);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeId\": {{employeeId}},\n  \"type\": \"CASUAL\",\n  \"fromDate\": \"2026-08-27\",\n  \"toDate\": \"2026-08-29\",\n  \"reason\": \"Personal work\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves"
+          ]
+        },
+        "description": "Applies for 3 days of CASUAL leave from 2026-08-27 to 2026-08-29."
+      }
+    },
+    {
+      "name": "5. Apply Sick Leave (2 Days)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Verify server calculates requestedDays=2 and status=PENDING\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.requestedDays).to.eql(2);",
+              "    pm.expect(jsonData.status).to.eql(\"PENDING\");",
+              "    pm.expect(jsonData.type).to.eql(\"SICK\");",
+              "    pm.collectionVariables.set(\"sickRequestId\", jsonData.requestId);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeId\": {{employeeId}},\n  \"type\": \"SICK\",\n  \"fromDate\": \"2026-09-10\",\n  \"toDate\": \"2026-09-11\",\n  \"reason\": \"Medical checkup\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves"
+          ]
+        },
+        "description": "Applies for 2 days of SICK leave from 2026-09-10 to 2026-09-11."
+      }
+    },
+    {
+      "name": "6. Apply Leave Exceeding Balance (Negative Test)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test(\"Verify error message indicates insufficient balance\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.status).to.eql(400);",
+              "    pm.expect(jsonData.message).to.include(\"Insufficient CASUAL leave balance\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeId\": {{employeeId}},\n  \"type\": \"CASUAL\",\n  \"fromDate\": \"2026-10-01\",\n  \"toDate\": \"2026-10-20\",\n  \"reason\": \"20 days leave when only 12 days available\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves"
+          ]
+        },
+        "description": "Attempt to request 20 days when available balance is 12 days. Expects 400 Bad Request."
+      }
+    },
+    {
+      "name": "7. Apply Invalid Date Range (fromDate > toDate) (Negative Test)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test(\"Verify error message contains fromDate cannot be after toDate\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.message).to.include(\"cannot be after toDate\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeId\": {{employeeId}},\n  \"type\": \"CASUAL\",\n  \"fromDate\": \"2026-11-25\",\n  \"toDate\": \"2026-11-20\",\n  \"reason\": \"Invalid inverted dates\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves"
+          ]
+        },
+        "description": "Attempt to apply with fromDate after toDate. Expects 400 Bad Request."
+      }
+    },
+    {
+      "name": "8. Approve Casual Leave Request",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Verify request status updated to APPROVED\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.status).to.eql(\"APPROVED\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"APPROVED\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves/{{casualRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves",
+            "{{casualRequestId}}",
+            "decision"
+          ]
+        },
+        "description": "Approves the 3-day casual leave request and deducts balance (12 -> 9)."
+      }
+    },
+    {
+      "name": "9. Reject Sick Leave Request",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Verify request status updated to REJECTED\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.status).to.eql(\"REJECTED\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"REJECTED\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves/{{sickRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves",
+            "{{sickRequestId}}",
+            "decision"
+          ]
+        },
+        "description": "Rejects the sick leave request; leave balance remains untouched (10)."
+      }
+    },
+    {
+      "name": "10. Try Approving Already Approved Request (Negative Test)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test(\"Verify error indicates already APPROVED\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.message).to.include(\"already APPROVED\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"APPROVED\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves/{{casualRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves",
+            "{{casualRequestId}}",
+            "decision"
+          ]
+        },
+        "description": "Attempts to approve an already approved leave request. Expects 400 Bad Request."
+      }
+    },
+    {
+      "name": "11. Try Rejecting Already Rejected Request (Negative Test)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test(\"Verify error indicates already REJECTED\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.message).to.include(\"already REJECTED\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"REJECTED\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves/{{sickRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves",
+            "{{sickRequestId}}",
+            "decision"
+          ]
+        },
+        "description": "Attempts to reject an already rejected leave request. Expects 400 Bad Request."
+      }
+    },
+    {
+      "name": "12. Get Leave History (Innovation 5 - fromDate DESC)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Verify list is returned and ordered by fromDate DESC\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(Array.isArray(jsonData)).to.be.true;",
+              "    if (jsonData.length >= 2) {",
+              "        var date1 = new Date(jsonData[0].fromDate);",
+              "        var date2 = new Date(jsonData[1].fromDate);",
+              "        pm.expect(date1.getTime()).to.be.at.least(date2.getTime());",
+              "    }",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves/employee/{{employeeId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves",
+            "employee",
+            "{{employeeId}}"
+          ]
+        },
+        "description": "Retrieves all leave requests for the employee ordered by fromDate descending."
+      }
+    },
+    {
+      "name": "13. Test Overlapping Leave (Innovation 1 - 409 Conflict)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 409 Conflict\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "pm.test(\"Verify error message mentions overlapping date range\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.status).to.eql(409);",
+              "    pm.expect(jsonData.error).to.eql(\"CONFLICT\");",
+              "    pm.expect(jsonData.message).to.include(\"overlapping this date range\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeId\": {{employeeId}},\n  \"type\": \"CASUAL\",\n  \"fromDate\": \"2026-08-28\",\n  \"toDate\": \"2026-08-30\",\n  \"reason\": \"Overlaps with approved leave (2026-08-27 to 2026-08-29)\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/leaves",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "leaves"
+          ]
+        },
+        "description": "Attempts to create a leave request overlapping the existing APPROVED leave (2026-08-27 to 2026-08-29). Expects 409 Conflict."
+      }
+    }
+  ]
+}
