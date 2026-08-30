@@ -1,83 +1,261 @@
-# Employee Leave Management System — Softnix Round 2 Backend
+# Employee Leave Management System — Softnix  Backend
 
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://www.oracle.com/java/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.3-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![Spring Data JPA](https://img.shields.io/badge/Spring%20Data-JPA-blue.svg)](https://spring.io/projects/spring-data-jpa)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)](https://www.mysql.com/)
+[![Swagger](https://img.shields.io/badge/Swagger-OpenAPI%203.0-green.svg)](http://localhost:8080/swagger-ui.html)
 [![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey.svg)](LICENSE)
 
-A complete, production-quality **Employee Leave Management System REST API** built for the **Softnix Solutions Round 2 Backend Technical Assessment**.
+A complete, production-ready **Employee Leave Management System REST API** developed for the **Softnix Solutions Round 2 Backend Technical Assessment**. Built with Java 21, Spring Boot 3.3.3, Spring Data JPA, Hibernate, MySQL 8.0, OpenAPI 3 (Swagger), and comprehensive automated JUnit 5 & MockMvc test suites.
 
 ---
 
-## 1. Overview
+## 📌 Live Demo Link (if deployed)
 
-The **Employee Leave Management System** tracks employee leave balances and manages leave requests through an approval workflow. 
+- **Swagger UI Interactive Documentation**: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) (or `http://<deployed-host>:8080/swagger-ui.html`)
+- **Root URL Redirect**: [http://localhost:8080/](http://localhost:8080/) (Automatically redirects directly to Swagger UI)
+- **OpenAPI 3 JSON Specification**: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
+- **Live Deployed URL**: *Add your deployed cloud endpoint here if hosted (e.g., `https://leave-management-api.onrender.com` / AWS / Railway / GCP)*
+
+---
+
+## 📋 Table of Contents
+
+1. [Project Title & Overview](#-project-title--overview)
+2. [Live Demo Link](#-live-demo-link-if-deployed)
+3. [Setup Instructions](#-setup-instructions)
+4. [Database Setup](#-database-setup)
+5. [API Testing Instructions (Postman)](#-api-testing-instructions)
+6. [Test Instructions](#-test-instructions)
+7. [System Architecture & Package Structure](#-system-architecture--package-structure)
+8. [Database Schema & Data Model](#-database-schema--data-model)
+9. [Business Rules & Innovations](#-business-rules--innovations)
+10. [REST API Endpoints Reference & Examples](#-rest-api-endpoints-reference--examples)
+11. [Error Handling & Status Codes](#-error-handling--status-codes)
+
+---
+
+## 📖 Project Title & Overview
+
+The **Employee Leave Management System** is a robust backend service designed to track employee leave allowances and orchestrate leave requests through a strict approval lifecycle.
 
 ### Core Workflow:
-1. **Employee Initialization**: Every employee starts with a default balance of **12 Casual Leave** days and **10 Sick Leave** days.
-2. **Leave Application**: Employees apply for leaves with a start and end date. The server calculates the requested days and initializes the request in `PENDING` status.
+1. **Employee Initialization**: Register an employee with auto-assigned allowances of **12 Casual Leave** days and **10 Sick Leave** days.
+2. **Leave Application**: Employees submit leave requests specifying `fromDate` and `toDate`. The server validates dates, ensures balance sufficiency, checks for overlapping leaves, calculates `requestedDays` server-side, and records the request in `PENDING` status.
 3. **Approval / Rejection Workflow**:
-   - **`APPROVED`**: Deducts the calculated `requestedDays` from the employee's balance atomically.
-   - **`REJECTED`**: Preserves the employee's balance with zero deduction.
-   - **Balance Invariant**: Balances are deducted **ONLY** upon approval, never at the time of application or rejection.
+   - **`APPROVED`**: Atomically deducts `requestedDays` from the employee's balance inside a database transaction (`@Transactional`).
+   - **`REJECTED`**: Marks the request as rejected without altering the employee's leave balance.
+4. **Balance Invariant**: Balances are deducted **ONLY** when a request is approved, never upon application or rejection.
+
+```
++-----------------------------------------------------------------------------------+
+|                                 LIFECYCLE FLOW                                    |
++-----------------------------------------------------------------------------------+
+|                                                                                   |
+|  [ POST /api/employees ] ──► Initial Balance: 12 Casual Leaves, 10 Sick Leaves    |
+|                                     │                                             |
+|                                     ▼                                             |
+|  [ POST /api/leaves ]    ──► Server calculates requestedDays                      |
+|                              Validates balance & checks overlapping conflicts     |
+|                              Status: PENDING                                      |
+|                                     │                                             |
+|                     ┌───────────────┴───────────────┐                             |
+|                     ▼                               ▼                             |
+|      [ PUT .../decision: APPROVED ]   [ PUT .../decision: REJECTED ]              |
+|                     │                               │                             |
+|                     ▼                               ▼                             |
+|      • Atomic balance deduction        • Balance remains unchanged                |
+|      • Status: APPROVED                • Status: REJECTED                         |
++-----------------------------------------------------------------------------------+
+```
 
 ---
 
-## 2. Technology Stack
+## 🚀 Setup Instructions
 
-| Technology | Purpose |
-|---|---|
-| **Java 21** | Modern LTS Java runtime |
-| **Spring Boot 3.3.3** | Web framework and dependency injection |
-| **Spring Data JPA / Hibernate** | ORM, persistence, entity relationships |
-| **MySQL 8.0** | Relational database (production / local) |
-| **H2 Database** | In-memory database for isolated automated test execution |
-| **Bean Validation (Jakarta)** | Declarative request payload validation (`@NotNull`, `@NotBlank`, `@Size`, etc.) |
-| **SLF4J + Logback** | Structured enterprise logging |
-| **Springdoc OpenAPI / Swagger 3** | Interactive API documentation and UI |
-| **JUnit 5 + Mockito + MockMvc** | Comprehensive unit & integration testing |
-| **Maven** | Dependency management and build tool |
-| **Docker Compose** | One-command isolated MySQL container setup |
+### Prerequisites
+- **Java Development Kit (JDK) 21** or later
+- **Maven** (or use the included Maven Wrapper with zero pre-installation)
+- **MySQL 8.0** (or **Docker** for running MySQL in a container)
+
+### 1. Clone the Repository
+```bash
+git clone <repository-url>
+cd Backend
+```
+
+### 2. Build and Install Dependencies
+Compile the project and install all required Maven dependencies:
+```bash
+# Using standard Maven
+mvn clean install
+
+# Using Maven Wrapper (Windows PowerShell / CMD)
+.\mvnw.cmd clean install
+
+# Using Maven Wrapper (Linux / macOS)
+./mvnw clean install
+```
+
+### 3. Run the Spring Boot Application
+Launch the backend server:
+```bash
+# Using standard Maven
+mvn spring-boot:run
+
+# Using Maven Wrapper (Windows PowerShell / CMD)
+.\mvnw.cmd spring-boot:run
+
+# Using Maven Wrapper (Linux / macOS)
+./mvnw spring-boot:run
+```
+The application will start on: **`http://localhost:8080`**
 
 ---
 
-## 3. Architecture & Package Structure
+## 🗄️ Database Setup
 
-The system follows a strict layered architecture:
+The application uses **MySQL 8.0** for persistence and **H2 in-memory database** for automated test execution.
 
-$$\text{HTTP Request} \longrightarrow \textbf{Controller} \longrightarrow \textbf{Service} \longrightarrow \textbf{Repository} \longrightarrow \textbf{MySQL Database}$$
+### Option A: Docker Compose (Quickest & Isolated)
+Start a pre-configured MySQL 8 container with one command:
+```bash
+docker compose up -d
+```
+*To stop the container:* `docker compose down`
+
+---
+
+### Option B: Local MySQL Instance
+1. Open your MySQL client (e.g., MySQL Workbench, MySQL CLI).
+2. Create the database:
+```sql
+CREATE DATABASE IF NOT EXISTS leave_management;
+```
+
+---
+
+### Configuration Details (`application.yml` placeholders)
+The database connection is managed via `src/main/resources/application.yml` and can be overridden via environment variables or a `.env` file:
+
+```yaml
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:leave_management}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:ragasapa}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+    open-in-view: false
+```
+
+#### Environment Variables Reference:
+| Variable | Default Value | Description |
+|---|---|---|
+| `SERVER_PORT` | `8080` | Application HTTP port |
+| `DB_HOST` | `localhost` | MySQL host |
+| `DB_PORT` | `3306` | MySQL port |
+| `DB_NAME` | `leave_management` | Database name |
+| `DB_USERNAME` | `root` | Database username |
+| `DB_PASSWORD` | `ragasapa` | Database password |
+| `LOG_LEVEL` | `INFO` | Application log level (`DEBUG`, `INFO`, `WARN`, `ERROR`) |
+
+---
+
+## 🧪 API Testing Instructions (Postman Collection)
+
+A complete, pre-configured Postman Collection with **13 automated test scenarios** (including assertions) is provided in the repository:
+📂 **`postman/Employee_Leave_Management_System.postman_collection.json`**
+
+### Step-by-Step Import & Execution:
+1. Open **Postman**.
+2. Click the **Import** button in the top-left corner.
+3. Choose the file: `postman/Employee_Leave_Management_System.postman_collection.json`.
+4. Verify the collection variable `baseUrl` is set to `http://localhost:8080` (default).
+5. Right-click the imported collection **Employee Leave Management System** and select **Run collection**.
+6. Click **Run Employee Leave Management System** to execute all 13 requests with automated assertions.
+
+### 13 Automated Test Scenarios Covered:
+| # | Scenario / Endpoint | Method | Expected HTTP Status | Verified Assertion |
+|---|---|---|---|---|
+| 1 | Create Employee | `POST /api/employees` | `201 Created` | Returns `employeeId`, default balances (12 casual, 10 sick) |
+| 2 | Get Employee Details | `GET /api/employees/{id}` | `200 OK` | Verifies employee profile and balance match |
+| 3 | Get Leave Balance | `GET /api/employees/{id}/balance` | `200 OK` | Verifies lightweight balance endpoint |
+| 4 | Apply Casual Leave (3 Days) | `POST /api/leaves` | `201 Created` | Server computes `requestedDays = 3`, status `PENDING` |
+| 5 | Apply Sick Leave (2 Days) | `POST /api/leaves` | `201 Created` | Server computes `requestedDays = 2`, status `PENDING` |
+| 6 | Apply Leave Exceeding Balance | `POST /api/leaves` | `400 Bad Request` | Fails with message explaining insufficient balance |
+| 7 | Invalid Date Range (`fromDate > toDate`) | `POST /api/leaves` | `400 Bad Request` | Fails validation when start date is after end date |
+| 8 | Approve Leave Request | `PUT /api/leaves/{id}/decision` | `200 OK` | Status becomes `APPROVED`; balance deducted |
+| 9 | Reject Leave Request | `PUT /api/leaves/{id}/decision` | `200 OK` | Status becomes `REJECTED`; balance preserved |
+| 10 | Re-deciding Already Processed Request | `PUT /api/leaves/{id}/decision` | `400 Bad Request` | Cannot re-approve/reject non-PENDING request |
+| 11 | Non-Existent Request Decision | `PUT /api/leaves/{id}/decision` | `404 Not Found` | Returns resource not found error |
+| 12 | Get Employee Leave History | `GET /api/leaves/employee/{id}` | `200 OK` | Returns full history sorted by `fromDate DESC` |
+| 13 | Overlapping Leave Conflict (Innovation 1) | `POST /api/leaves` | `409 Conflict` | Prevents booking overlapping date ranges |
+
+---
+
+## 🔬 Test Instructions
+
+The project includes an automated test suite featuring unit tests and full-stack MockMvc integration tests. Tests run against an isolated **in-memory H2 database** requiring no external services.
+
+### Run All Tests:
+```bash
+# Using standard Maven
+mvn test
+
+# Using Maven Wrapper (Windows)
+.\mvnw.cmd test
+
+# Using Maven Wrapper (Linux / macOS)
+./mvnw test
+```
+
+### Test Suite Structure:
+- **`EmployeeServiceTest`** (`src/test/.../service/EmployeeServiceTest.java`): Unit tests covering employee creation and balance lookup.
+- **`LeaveServiceTest`** (`src/test/.../service/LeaveServiceTest.java`): Unit tests for date calculations, balance insufficiency checks, overlapping conflict validation, and atomic approval/rejection logic.
+- **`EmployeeControllerIntegrationTest`** (`src/test/.../controller/EmployeeControllerIntegrationTest.java`): MockMvc integration tests for all employee REST endpoints.
+- **`LeaveControllerIntegrationTest`** (`src/test/.../controller/LeaveControllerIntegrationTest.java`): MockMvc integration tests for leave applications, lifecycle state transitions, overlap detection (`409`), and error handling.
+
+---
+
+## 🏛️ System Architecture & Package Structure
+
+$$\textbf{HTTP Request} \longrightarrow \textbf{Controller} \longrightarrow \textbf{Service} \longrightarrow \textbf{Repository} \longrightarrow \textbf{MySQL Database}$$
 
 ```
 com.softnix.leavemanagement
-│
 ├── config
 │   └── OpenApiConfig.java              # Swagger 3 / OpenAPI UI configuration
-│
 ├── controller
-│   ├── EmployeeController.java         # REST endpoints for employee and balance operations
-│   └── LeaveController.java            # REST endpoints for leave application, decisions, history
-│
+│   ├── EmployeeController.java         # REST endpoints for employees and balances
+│   ├── LeaveController.java            # REST endpoints for leave application, decisions & history
+│   └── RootController.java             # Root '/' redirect to Swagger UI
 ├── dto
 │   ├── request
-│   │   ├── CreateEmployeeRequest.java  # DTO for employee creation
+│   │   ├── CreateEmployeeRequest.java  # DTO for employee registration
 │   │   ├── ApplyLeaveRequest.java      # DTO for leave application
-│   │   └── LeaveDecisionRequest.java   # DTO for approve/reject decisions
+│   │   └── LeaveDecisionRequest.java   # DTO for approve/reject decision
 │   └── response
 │       ├── EmployeeResponse.java       # Employee entity response
 │       ├── LeaveBalanceResponse.java   # Dedicated balance response
-│       ├── LeaveRequestResponse.java   # Leave request detailed response
-│       └── ErrorResponse.java          # Centralized error response schema
-│
+│       ├── LeaveRequestResponse.java   # Detailed leave request response
+│       └── ErrorResponse.java          # Standardized error response
 ├── entity
 │   ├── Employee.java                   # JPA Entity with @OneToMany leaveRequests
 │   └── LeaveRequest.java               # JPA Entity with @ManyToOne employee relationship
-│
 ├── enums
 │   ├── LeaveType.java                  # CASUAL, SICK
 │   ├── LeaveStatus.java                # PENDING, APPROVED, REJECTED
 │   └── DecisionType.java               # APPROVED, REJECTED
-│
 ├── exception
 │   ├── ResourceNotFoundException.java          # HTTP 404
 │   ├── InsufficientLeaveBalanceException.java  # HTTP 400
@@ -85,71 +263,80 @@ com.softnix.leavemanagement
 │   ├── InvalidLeaveStatusException.java        # HTTP 400
 │   ├── OverlappingLeaveException.java          # HTTP 409
 │   └── GlobalExceptionHandler.java             # @RestControllerAdvice centralized handler
-│
 ├── repository
 │   ├── EmployeeRepository.java         # Spring Data JPA repository for Employee
-│   └── LeaveRequestRepository.java     # Spring Data JPA with custom overlap query
-│
+│   └── LeaveRequestRepository.java     # JPA repository with custom JPQL overlap query
 ├── service
 │   ├── EmployeeService.java            # Employee business logic interface
-│   ├── LeaveService.java               # Leave business logic interface
+│   ├── LeaveService.java               # Leave lifecycle interface
 │   └── impl
 │       ├── EmployeeServiceImpl.java    # Employee service implementation
 │       └── LeaveServiceImpl.java       # Leave service implementation with @Transactional safety
-│
-├── util
-│   └── DateUtils.java                  # Date range calculations and validation helpers
-│
-└── LeaveManagementApplication.java     # Spring Boot application entry point
+└── util
+    └── DateUtils.java                  # Date range calculations and validation helpers
 ```
 
 ---
 
-## 4. Database Entities & Relationships
+## 🗃️ Database Schema & Data Model
 
-### `Employee`
-- `employeeId` (Long, PK, Auto-Increment)
-- `name` (String, Not Null)
-- `casualBalance` (Integer, Default 12)
-- `sickBalance` (Integer, Default 10)
-- `@OneToMany(mappedBy = "employee", cascade = CascadeType.ALL, orphanRemoval = true)` `List<LeaveRequest> leaveRequests`
-
-### `LeaveRequest`
-- `requestId` (Long, PK, Auto-Increment)
-- `@ManyToOne(fetch = FetchType.LAZY, optional = false)` `@JoinColumn(name = "employee_id")` `Employee employee`
-- `type` (`LeaveType`: `CASUAL`, `SICK`)
-- `fromDate` (`LocalDate`, Not Null)
-- `toDate` (`LocalDate`, Not Null)
-- `requestedDays` (`Integer`, Not Null, calculated server-side)
-- `status` (`LeaveStatus`: `PENDING`, `APPROVED`, `REJECTED`)
-- `reason` (`String`, max 500 characters)
-- `createdAt` (`LocalDateTime`, timestamp)
-- `updatedAt` (`LocalDateTime`, timestamp)
+```
++-----------------------------------+             +---------------------------------------+
+|             EMPLOYEE              |             |             LEAVE_REQUEST             |
++-----------------------------------+             +---------------------------------------+
+| PK  employee_id  BIGINT AUTO_INC  | 1         * | PK  request_id      BIGINT AUTO_INC   |
+|     name         VARCHAR(255) NN  |<------------| FK  employee_id     BIGINT NN         |
+|     casual_bal   INT DEFAULT 12   |             |     type            VARCHAR(20) NN    |
+|     sick_bal     INT DEFAULT 10   |             |     from_date       DATE NN           |
+|     created_at   DATETIME(6)      |             |     to_date         DATE NN           |
+|     updated_at   DATETIME(6)      |             |     requested_days  INT NN            |
++-----------------------------------+             |     status          VARCHAR(20) NN    |
+                                                  |     reason          VARCHAR(500)      |
+                                                  |     created_at      DATETIME(6)       |
+                                                  |     updated_at      DATETIME(6)       |
+                                                  +---------------------------------------+
+```
 
 ---
 
-## 5. REST API Endpoints
+## 💡 Business Rules & Innovations
 
-| HTTP Method | Endpoint | Description | Status Code |
-|---|---|---|---|
-| `POST` | `/api/employees` | Create a new employee (auto-initializes balances) | `201 CREATED` |
-| `GET` | `/api/employees/{employeeId}` | Get employee profile & balances | `200 OK` |
-| `GET` | `/api/employees/{employeeId}/balance` | Get employee leave balances | `200 OK` |
-| `POST` | `/api/leaves` | Apply for leave (calculates days, sets `PENDING`) | `201 CREATED` |
-| `PUT` | `/api/leaves/{requestId}/decision` | Approve or Reject a `PENDING` request | `200 OK` |
-| `GET` | `/api/leaves/employee/{employeeId}` | Get leave history ordered by `fromDate DESC` | `200 OK` |
+1. **Default Balances**: Every new employee is initialized with `casualBalance = 12` and `sickBalance = 10`.
+2. **Server-Side Inclusive Days Calculation**: `requestedDays = ChronoUnit.DAYS.between(fromDate, toDate) + 1`. The client cannot tamper with `requestedDays` or `status`.
+3. **Date Validation**: `fromDate` must be on or before `toDate`. `requestedDays` must always be $\ge 1$.
+4. **Sufficiency Check**: A leave request is rejected if `requestedDays > availableBalance`.
+5. **State Transition Integrity**: Only requests in `PENDING` status can be decided. Trying to approve/reject an already resolved request returns `400 Bad Request`.
+6. **Balance Deductions**:
+   - `APPROVED`: Deducts `requestedDays` atomically within a `@Transactional` boundary.
+   - `REJECTED`: Retains existing balances intact.
+7. **Overlapping Leave Conflict Prevention (`409 Conflict`)**: Prevents an employee from creating conflicting leave periods with existing `PENDING` or `APPROVED` requests.
 
-### Sample Requests & Responses
+---
 
-#### 1. Create Employee
-**`POST /api/employees`**
+## 📡 REST API Endpoints Reference & Examples
+
+### Summary Table
+| Method | Endpoint | Description | Success Status | Error Status |
+|---|---|---|---|---|
+| `POST` | `/api/employees` | Register a new employee | `201 Created` | `400` |
+| `GET` | `/api/employees/{employeeId}` | Get employee profile & balances | `200 OK` | `404` |
+| `GET` | `/api/employees/{employeeId}/balance` | Get employee leave balances | `200 OK` | `404` |
+| `POST` | `/api/leaves` | Submit a leave application | `201 Created` | `400`, `404`, `409` |
+| `PUT` | `/api/leaves/{requestId}/decision` | Approve or Reject a leave request | `200 OK` | `400`, `404` |
+| `GET` | `/api/leaves/employee/{employeeId}` | Get employee leave history | `200 OK` | `404` |
+
+---
+
+### Request & Response Examples with cURL
+
+#### 1. Create Employee (`POST /api/employees`)
+```bash
+curl -X POST http://localhost:8080/api/employees \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Sakthisri"}'
+```
+**Response (`201 Created`):**
 ```json
-// Request Body
-{
-  "name": "Sakthisri"
-}
-
-// Response (201 CREATED)
 {
   "employeeId": 1,
   "name": "Sakthisri",
@@ -158,10 +345,26 @@ com.softnix.leavemanagement
 }
 ```
 
-#### 2. Get Leave Balance
-**`GET /api/employees/1/balance`**
+#### 2. Get Employee Details (`GET /api/employees/{employeeId}`)
+```bash
+curl -X GET http://localhost:8080/api/employees/1
+```
+**Response (`200 OK`):**
 ```json
-// Response (200 OK)
+{
+  "employeeId": 1,
+  "name": "Sakthisri",
+  "casualBalance": 12,
+  "sickBalance": 10
+}
+```
+
+#### 3. Get Leave Balance (`GET /api/employees/{employeeId}/balance`)
+```bash
+curl -X GET http://localhost:8080/api/employees/1/balance
+```
+**Response (`200 OK`):**
+```json
 {
   "employeeId": 1,
   "casualBalance": 12,
@@ -169,182 +372,106 @@ com.softnix.leavemanagement
 }
 ```
 
-#### 3. Apply for Leave
-**`POST /api/leaves`**
+#### 4. Apply for Leave (`POST /api/leaves`)
+```bash
+curl -X POST http://localhost:8080/api/leaves \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeId": 1,
+    "type": "CASUAL",
+    "fromDate": "2026-09-01",
+    "toDate": "2026-09-03",
+    "reason": "Personal work"
+  }'
+```
+**Response (`201 Created`):**
 ```json
-// Request Body
-{
-  "employeeId": 1,
-  "type": "CASUAL",
-  "fromDate": "2026-08-27",
-  "toDate": "2026-08-29",
-  "reason": "Personal work"
-}
-
-// Response (201 CREATED)
 {
   "requestId": 1,
   "employeeId": 1,
   "employeeName": "Sakthisri",
   "type": "CASUAL",
-  "fromDate": "2026-08-27",
-  "toDate": "2026-08-29",
+  "fromDate": "2026-09-01",
+  "toDate": "2026-09-03",
   "requestedDays": 3,
   "status": "PENDING",
   "reason": "Personal work",
-  "createdAt": "2026-08-26T19:00:00"
+  "createdAt": "2026-08-30T08:00:00"
 }
 ```
 
-#### 4. Approve Leave Request
-**`PUT /api/leaves/1/decision`**
-```json
-// Request Body
-{
-  "decision": "APPROVED"
-}
+#### 5. Approve or Reject Leave Request (`PUT /api/leaves/{requestId}/decision`)
+```bash
+# To Approve:
+curl -X PUT http://localhost:8080/api/leaves/1/decision \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "APPROVED"}'
 
-// Response (200 OK)
+# To Reject:
+curl -X PUT http://localhost:8080/api/leaves/1/decision \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "REJECTED"}'
+```
+**Response (`200 OK`):**
+```json
 {
   "requestId": 1,
   "employeeId": 1,
   "employeeName": "Sakthisri",
   "type": "CASUAL",
-  "fromDate": "2026-08-27",
-  "toDate": "2026-08-29",
+  "fromDate": "2026-09-01",
+  "toDate": "2026-09-03",
   "requestedDays": 3,
   "status": "APPROVED",
   "reason": "Personal work",
-  "createdAt": "2026-08-26T19:00:00"
+  "createdAt": "2026-08-30T08:00:00"
 }
 ```
 
----
-
-## 6. Business Rules & Innovations
-
-### Server-Side Business Rules
-1. **Default Balances**: Casual = 12, Sick = 10 for every newly created employee.
-2. **Server-Side Days Calculation**: `requestedDays = ChronoUnit.DAYS.between(fromDate, toDate) + 1`. The client cannot pass or alter `requestedDays` or `status`.
-3. **Date Validation**: `fromDate` must be on or before `toDate`. `requestedDays` must always be $> 0$.
-4. **Balance Sufficiency**: A leave application is rejected if `requestedDays > availableBalance`.
-5. **State Transition Integrity**: Only requests in `PENDING` status can be decided. Attempting to approve or reject an already approved/rejected request results in `400 BAD REQUEST`.
-6. **Balance Deductions**:
-   - `APPROVED`: Deducts `requestedDays` from the respective leave balance.
-   - `REJECTED`: Leave balance remains untouched.
-
-### Innovations Implemented
-- 🌟 **Innovation 1 — Overlapping Leave Prevention**:
-  Prevents an employee from booking conflicting dates when they already have an existing `PENDING` or `APPROVED` leave request for that timeframe. Returns `409 CONFLICT` with details of the conflicting period. (`REJECTED` leaves are excluded from overlap checks).
-- 🌟 **Innovation 2 — Leave Balance API**:
-  Dedicated lightweight endpoint `GET /api/employees/{employeeId}/balance` for quick UI balance dashboards.
-- 🌟 **Innovation 3 — Enhanced Validation & Error Messages**:
-  Comprehensive field-level validation and contextual error responses through `@RestControllerAdvice`.
-- 🌟 **Innovation 4 — Safe Atomic Approval (`@Transactional`)**:
-  Re-validates current balance atomically inside the database transaction before deducting, preventing concurrency race conditions.
-- 🌟 **Innovation 5 — Meaningful Leave History**:
-  `GET /api/leaves/employee/{employeeId}` is always sorted chronologically by `fromDate DESC`.
-
----
-
-## 7. Structured SLF4J Logging
-
-All key events are logged with structured context:
-- `INFO`: Successful employee creation, leave application, approval, rejection, and balance deduction.
-- `WARN`: Validation failures, insufficient balance attempts, overlapping leave conflicts, invalid state transitions, and 404s.
-- `ERROR`: Unhandled server exceptions.
-
-Sample log output:
-```log
-2026-08-26 19:00:01.123 [http-nio-8080-exec-1] INFO  c.s.l.s.i.EmployeeServiceImpl - Employee created successfully | employeeId: 1 | name: 'Sakthisri' | casualBalance: 12 | sickBalance: 10
-2026-08-26 19:00:02.456 [http-nio-8080-exec-2] INFO  c.s.l.s.i.LeaveServiceImpl - Leave request created successfully | requestId: 1 | employeeId: 1 | type: CASUAL | requestedDays: 3 | status: PENDING
-2026-08-26 19:00:03.789 [http-nio-8080-exec-3] INFO  c.s.l.s.i.LeaveServiceImpl - Leave request approved | requestId: 1 | employeeId: 1 | leaveType: CASUAL | deductedDays: 3 | newCasualBalance: 9 | newSickBalance: 10
-2026-08-26 19:00:04.012 [http-nio-8080-exec-4] WARN  c.s.l.s.i.LeaveServiceImpl - Overlapping leave conflict: Employee already has a leave request overlapping this date range: [2026-08-27 to 2026-08-29] with status APPROVED | employeeId: 1
-```
-
----
-
-## 8. Database Setup
-
-### Option A: Using Docker (Recommended)
-Launch the pre-configured MySQL 8 container:
+#### 6. Get Leave History (`GET /api/leaves/employee/{employeeId}`)
 ```bash
-docker compose up -d
+curl -X GET http://localhost:8080/api/leaves/employee/1
 ```
-
-### Option B: Local MySQL Server
-1. Start your local MySQL instance.
-2. Create the database:
-```sql
-CREATE DATABASE IF NOT EXISTS leave_management;
-```
-3. Set environment variables or configure `.env`:
-```properties
-DB_HOST=localhost
-DB_PORT=3306
-DB_NAME=leave_management
-DB_USERNAME=root
-DB_PASSWORD=yourpassword
+**Response (`200 OK`):**
+```json
+[
+  {
+    "requestId": 1,
+    "employeeId": 1,
+    "employeeName": "Sakthisri",
+    "type": "CASUAL",
+    "fromDate": "2026-09-01",
+    "toDate": "2026-09-03",
+    "requestedDays": 3,
+    "status": "APPROVED",
+    "reason": "Personal work",
+    "createdAt": "2026-08-30T08:00:00"
+  }
+]
 ```
 
 ---
 
-## 9. Running the Application
+## ⚠️ Error Handling & Status Codes
 
-### 1. Build and Run Tests
-```bash
-mvn clean test
+All errors conform to a unified error schema via `@RestControllerAdvice`:
+
+```json
+{
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Requested 15 days exceeds available CASUAL balance of 12 days",
+  "timestamp": "2026-08-30T08:15:00",
+  "errors": []
+}
 ```
 
-### 2. Run the Spring Boot Application
-```bash
-mvn spring-boot:run
-```
-The application will start on `http://localhost:8080`.
-
----
-
-## 10. API Documentation (Swagger / OpenAPI)
-
-Once the application is running, access Swagger UI in your browser:
-
-- **Swagger UI**: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
-- **OpenAPI 3 Spec (JSON)**: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
-
----
-
-## 11. Postman Collection
-
-A complete Postman collection is provided at:
-📂 `postman/Employee_Leave_Management_System.postman_collection.json`
-
-### 13 Automated Test Scenarios Included:
-1. **Create employee** (`POST /api/employees`)
-2. **Get employee** (`GET /api/employees/{id}`)
-3. **Get leave balance** (`GET /api/employees/{id}/balance`)
-4. **Apply casual leave** (`POST /api/leaves` — 3 days)
-5. **Apply sick leave** (`POST /api/leaves` — 2 days)
-6. **Apply leave exceeding balance** (Negative test — `400 Bad Request`)
-7. **Apply invalid date range** (`fromDate > toDate`, Negative test — `400 Bad Request`)
-8. **Approve leave** (`PUT /api/leaves/{id}/decision` — status `APPROVED`, balance deducted)
-9. **Reject leave** (`PUT /api/leaves/{id}/decision` — status `REJECTED`, balance unchanged)
-10. **Try approving an already approved request** (Negative test — `400 Bad Request`)
-11. **Try rejecting an already rejected request** (Negative test — `400 Bad Request`)
-12. **Get leave history** (`GET /api/leaves/employee/{id}` — ordered `fromDate DESC`)
-13. **Test overlapping leave** (Innovation 1 — `409 Conflict`)
-
-### How to Import & Run in Postman:
-1. Open Postman.
-2. Click **Import** → Choose `postman/Employee_Leave_Management_System.postman_collection.json`.
-3. Set the `baseUrl` variable (defaults to `http://localhost:8080`).
-4. Click **Run Collection** to execute all 13 test scenarios sequentially with automated assertions!
-
----
-
-## 12. Automated Testing
-
-Run the comprehensive unit and integration test suite:
-```bash
-mvn test
-```
-The test suite executes against the in-memory H2 database with zero external dependencies.
+| HTTP Status | Exception Class | Reason |
+|---|---|---|
+| `400 Bad Request` | `MethodArgumentNotValidException` | Payload validation failure (blank name, null dates, invalid format) |
+| `400 Bad Request` | `InvalidLeaveRequestException` | Invalid date range (`fromDate > toDate`) or days $\le 0$ |
+| `400 Bad Request` | `InsufficientLeaveBalanceException` | Requested days exceed available balance |
+| `400 Bad Request` | `InvalidLeaveStatusException` | Decision attempted on a non-`PENDING` request |
+| `404 Not Found` | `ResourceNotFoundException` | Employee ID or Leave Request ID not found |
+| `409 Conflict` | `OverlappingLeaveException` | Overlapping active leave request for the specified employee & dates |
+| `500 Internal Server Error` | `Exception` | Unhandled internal server error |
